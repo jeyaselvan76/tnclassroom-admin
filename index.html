@@ -16,6 +16,24 @@
 </head>
 <body class="bg-slate-50 font-sans antialiased flex flex-col min-h-screen">
 
+    <!-- ADMIN AUTH GATE OVERLAY -->
+    <div id="admin-auth-gate" class="fixed inset-0 bg-slate-900/90 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-8 text-center space-y-5 shadow-2xl border-t-8 border-[#1e3a8a]">
+            <div class="w-14 h-14 bg-blue-50 text-[#1e3a8a] rounded-2xl flex items-center justify-center mx-auto text-2xl">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-black text-slate-900 uppercase tracking-tight">Admin Console</h2>
+                <p id="admin-auth-msg" class="text-xs font-bold text-slate-500 mt-1">Verifying administrator credentials...</p>
+            </div>
+            <button id="btn-admin-login" onclick="handleAdminSignIn()" class="hidden w-full flex items-center justify-center gap-3 bg-[#1e3a8a] hover:bg-blue-900 text-white py-3.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-lg transition cursor-pointer">
+                <i class="fa-brands fa-google text-sm"></i>
+                <span>Sign In as Admin</span>
+            </button>
+            <p id="admin-auth-error" class="hidden text-xs font-bold text-red-600 bg-red-50 p-3 rounded-xl border border-red-100"></p>
+        </div>
+    </div>
+
     <!-- TOP ADMIN HEADER PANEL -->
     <div class="bg-[#1e3a8a] text-white p-6 shadow-lg sticky top-0 z-50">
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
@@ -32,11 +50,14 @@
                     <span>Sync Scores to Sheet</span>
                 </button>
 
-                <button onclick="downloadExcel()" class="bg-green-500 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-green-600 transition shadow flex items-center gap-2 text-xs uppercase tracking-wider">
+                <button onclick="downloadExcel()" class="bg-green-500 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-green-600 transition shadow flex items-center gap-2 text-xs uppercase tracking-wider cursor-pointer">
                     <i class="fa-solid fa-file-excel"></i> Export Excel
                 </button>
-                <button onclick="resetAndFetch()" class="bg-cyan-400 text-[#1e3a8a] px-5 py-2.5 rounded-xl font-black hover:bg-white transition shadow text-xs uppercase tracking-wider">
+                <button onclick="resetAndFetch()" class="bg-cyan-400 text-[#1e3a8a] px-5 py-2.5 rounded-xl font-black hover:bg-white transition shadow text-xs uppercase tracking-wider cursor-pointer">
                     <i class="fa-solid fa-rotate"></i> Refresh
+                </button>
+                <button onclick="handleAdminSignOut()" class="bg-blue-950/60 hover:bg-red-600 text-cyan-200 hover:text-white px-3.5 py-2.5 rounded-xl font-bold transition text-xs uppercase tracking-wider cursor-pointer" title="Sign Out">
+                    <i class="fa-solid fa-right-from-bracket"></i>
                 </button>
             </div>
         </div>
@@ -125,6 +146,7 @@
     <!-- MODULE INITS -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, collection, getDocs, doc, updateDoc, query, orderBy, where, Timestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         // Apps Script Web App Deployment URL
@@ -133,6 +155,7 @@
         // Google Sheet Details for Email -> Mobile Mapping
         const ADMIN_SHEET_ID = "1Juvl9IbQUE8QSib6icD_8v4c36omfqCDDxn3v9Xn95Y";
         const ADMIN_TAB_NAME = "tnc_admin";
+        const AUTHORIZED_ADMIN_EMAIL = "tntet2025@gmail.com";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBW92t7GWAf6vIHdJ83n7Nz7Io3y2GArVw",
@@ -145,7 +168,46 @@
         };
 
         const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
         const db = getFirestore(app);
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+
+        window.handleAdminSignIn = async () => {
+            const errBox = document.getElementById('admin-auth-error');
+            errBox.classList.add('hidden');
+            try {
+                await signInWithPopup(auth, provider);
+            } catch (err) {
+                errBox.innerText = "Sign-in failed: " + err.message;
+                errBox.classList.remove('hidden');
+            }
+        };
+
+        window.handleAdminSignOut = async () => {
+            await signOut(auth);
+            window.location.reload();
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            const gate = document.getElementById('admin-auth-gate');
+            const msg = document.getElementById('admin-auth-msg');
+            const loginBtn = document.getElementById('btn-admin-login');
+            const errBox = document.getElementById('admin-auth-error');
+
+            if (user && user.email && user.email.toLowerCase() === AUTHORIZED_ADMIN_EMAIL) {
+                gate.classList.add('hidden');
+                window.resetAndFetch();
+            } else if (user) {
+                msg.innerText = `Signed in as ${user.email}`;
+                errBox.innerText = `Access Denied: Please sign in with ${AUTHORIZED_ADMIN_EMAIL}.`;
+                errBox.classList.remove('hidden');
+                loginBtn.classList.remove('hidden');
+            } else {
+                msg.innerText = "Sign in with your authorized admin Gmail to continue.";
+                loginBtn.classList.remove('hidden');
+            }
+        });
 
         let adminExamScope = "tntet";
         let allResults = [];
@@ -161,10 +223,9 @@
             if (isMapLoaded) return;
             try {
                 const gvizUrl = `https://docs.google.com/spreadsheets/d/${ADMIN_SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(ADMIN_TAB_NAME)}`;
-                const res = await fetch(gvizUrl);
+                const res = await fetch(gvizUrl, { credentials: 'omit' });
                 const text = await res.text();
 
-                // Strip the Google Visualization wrapper: /*O_o*/ google.visualization.Query.setResponse(...);
                 const jsonString = text.substring(text.indexOf("(") + 1, text.lastIndexOf(")"));
                 const json = JSON.parse(jsonString);
 
@@ -172,7 +233,6 @@
                 rows.forEach(r => {
                     const cVals = r.c;
                     if (!cVals) return;
-                    // Col C is index 2, Col D is index 3
                     const rawEmail = cVals[2]?.v ? String(cVals[2].v).trim().toLowerCase() : "";
                     const rawMobile = cVals[3]?.v !== undefined && cVals[3]?.v !== null ? String(cVals[3].v).trim() : "";
 
@@ -182,7 +242,6 @@
                 });
 
                 isMapLoaded = true;
-                console.log(`Loaded ${Object.keys(emailToMobileMap).length} student email-to-mobile mapping pairs from ${ADMIN_TAB_NAME}.`);
             } catch (err) {
                 console.warn("Could not load tnc_admin mapping sheet via gviz:", err);
             }
@@ -290,7 +349,6 @@
             btn.disabled = true;
             btn.classList.add('opacity-50');
 
-            // Ensure the sheet mapping is loaded
             await loadEmailToMobileMap();
 
             const windowStart = new Date(currentWindowEnd);
@@ -327,12 +385,10 @@
                 if (adminExamScope === 'tntet') {
                     newData = newData.filter(item => (item.quizId || "").toLowerCase().includes('tet') || item.examType === 'tntet');
 
-                    // Match Email to Mobile from tnc_admin mapping sheet
                     newData = newData.map(item => {
                         const candidateEmail = (item.email || "").trim().toLowerCase();
                         let resolvedMobile = item.mobile || item.mobileNumber || "";
 
-                        // If mobile is not present or was stored as placeholder, look up from sheet map
                         if ((!resolvedMobile || resolvedMobile === "GMAIL_AUTH") && candidateEmail && emailToMobileMap[candidateEmail]) {
                             resolvedMobile = emailToMobileMap[candidateEmail];
                         }
@@ -498,7 +554,6 @@
                 });
 
             } else if (adminExamScope === 'tntet') {
-                // TNTET Submissions: Matches Email with Mobile from Sheet
                 headerRow.innerHTML = `
                     <th class="p-4 text-xs font-black uppercase text-slate-500 tracking-wider">Timestamp</th>
                     <th class="p-4 text-xs font-black uppercase text-slate-500 tracking-wider">Candidate Name</th>
@@ -537,7 +592,6 @@
                 });
 
             } else {
-                // NMMS Submissions
                 headerRow.innerHTML = `
                     <th class="p-4 text-xs font-black uppercase text-slate-500 tracking-wider">Timestamp</th>
                     <th class="p-4 text-xs font-black uppercase text-slate-500 tracking-wider">Student Name</th>
@@ -638,7 +692,6 @@
                 return;
             }
 
-            // Must have quizId and either a matched mobile or direct mobile
             const validSubmissions = allResults.filter(item => item.quizId && (item.matchedMobile || item.mobile || item.mobileNumber));
             if (validSubmissions.length === 0) {
                 alert("No valid quiz submissions with matched mobile numbers found in current window.");
@@ -685,9 +738,6 @@
                 syncBtn.innerHTML = originalHtml;
             }
         };
-
-        // Initial fetch on load
-        window.resetAndFetch();
     </script>
 </body>
 </html>
