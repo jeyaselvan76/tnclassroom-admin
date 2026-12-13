@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NMMS Admin Control &amp; Score Consolidation | TN Classroom</title>
+
+    <link rel="stylesheet" href="/fontawesome.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css';">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+            margin: 0;
+            line-height: 1.5;
+        }
+        .hidden { display: none !important; }
+
+        /* Login Gate */
+        .gate-wrap {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .gate-card {
+            width: 100%;
+            max-width: 24rem;
+            background: #ffffff;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.06);
+            border-top: 8px solid #0f766e;
+            text-align: center;
+        }
+        .gate-icon {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 1rem;
+            background: #f0fdfa;
+            color: #0f766e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            margin: 0 auto 0.75rem;
+        }
+        .gate-card h1 { font-size: 1.25rem; font-weight: 900; color: #0f172a; margin: 0; text-transform: uppercase; }
+        .gate-card p { font-size: 0.75rem; color: #64748b; margin: 0.25rem 0 1.25rem; }
+
+        /* Main Layout */
+        .admin-main {
+            max-width: 72rem;
+            margin: 0 auto;
+            padding: 1.5rem 1rem 5rem;
+        }
+        @media (min-width: 768px) {
+            .admin-main { padding: 2rem 2rem 5rem; }
+        }
+
+        /* Header */
+        .admin-header {
+            background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+            color: #ffffff;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.15);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #5eead4;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+        }
+        .breadcrumb a { color: #5eead4; text-decoration: none; }
+        .breadcrumb a:hover { text-decoration: underline; }
+        .admin-header h1 { font-size: 1.35rem; font-weight: 900; margin: 0; letter-spacing: -0.02em; }
+        .admin-header p { font-size: 0.75rem; color: #cbd5e1; margin: 0.25rem 0 0; }
+
+        /* Panels / Cards */
+        .panel-card {
+            background: #ffffff;
+            border-radius: 1.25rem;
+            border: 1px solid #e2e8f0;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+            margin-bottom: 1.5rem;
+        }
+        .panel-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .panel-title {
+            font-size: 0.875rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .text-teal { color: #115e59; }
+        .text-indigo { color: #312e81; }
+
+        /* Status Badges */
+        .status-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.3rem 0.75rem;
+            border-radius: 9999px;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .status-badge.active {
+            background: #ecfdf5;
+            color: #047857;
+            border: 1px solid #a7f3d0;
+        }
+
+        /* Forms & Inputs */
+        .form-grid-config {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            align-items: end;
+        }
+        @media (min-width: 768px) {
+            .form-grid-config { grid-template-columns: 5fr 3fr 2fr; }
+            .form-grid-config.has-custom { grid-template-columns: 4fr 2fr 3fr 2fr; }
+        }
+        .form-grid-search {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        @media (min-width: 640px) {
+            .form-grid-search { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (min-width: 1024px) {
+            .form-grid-search { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        .field-label {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #475569;
+            text-transform: uppercase;
+            margin-bottom: 0.35rem;
+        }
+        .field-input {
+            width: 100%;
+            padding: 0.75rem 0.875rem;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.75rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #0f172a;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .field-input:focus {
+            border-color: #0f766e;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.75rem 1rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            transition: background-color 0.15s, transform 0.1s;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-full { width: 100%; }
+        .btn-teal { background: #0f766e; color: #ffffff; }
+        .btn-teal:hover { background: #115e59; }
+        .btn-indigo { background: #4338ca; color: #ffffff; flex: 1; }
+        .btn-indigo:hover { background: #3730a3; }
+        .btn-emerald { background: #059669; color: #ffffff; padding: 0.55rem 0.9rem; }
+        .btn-emerald:hover { background: #047857; }
+        .btn-slate { background: #e2e8f0; color: #334155; }
+        .btn-slate:hover { background: #cbd5e1; }
+        .btn-ghost { background: rgba(255,255,255,0.12); color: #ffffff; }
+        .btn-ghost:hover { background: rgba(255,255,255,0.22); }
+        .btn-reset {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            padding: 0.35rem 0.65rem;
+            border-radius: 0.5rem;
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .btn-reset:hover { background: #dc2626; color: #ffffff; }
+
+        /* Summary Metric Cards */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        @media (min-width: 640px) {
+            .summary-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+        .metric-box {
+            padding: 0.9rem 1rem;
+            border-radius: 0.85rem;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+        .metric-box.teal { background: #f0fdfa; border-color: #99f6e4; color: #134e4a; }
+        .metric-box.indigo { background: #eef2ff; border-color: #c7d2fe; color: #312e81; }
+        .metric-box.amber { background: #fffbeb; border-color: #fde68a; color: #78350f; }
+        .metric-label { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; opacity: 0.75; margin: 0; }
+        .metric-val { font-size: 1.35rem; font-weight: 900; margin: 0.15rem 0 0; }
+
+        /* Table */
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.78rem;
+        }
+        thead tr {
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 0.65rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        th, td { padding: 0.75rem 0.85rem; white-space: nowrap; }
+        tbody tr { border-bottom: 1px solid #f1f5f9; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: #f8fafc; }
+        .empty-cell {
+            padding: 2rem 1rem;
+            text-align: center;
+            color: #64748b;
+            font-weight: 600;
+            white-space: normal;
+        }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+</head>
+<body>
+
+    <!-- ADMIN LOGIN GATE -->
+    <div id="admin-gate" class="gate-wrap">
+        <div class="gate-card">
+            <div class="gate-icon">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h1>NMMS Admin Control</h1>
+            <p>Manage attempt limits &amp; consolidate student scores</p>
+            <input type="password" id="adminPassInput" onkeydown="if(event.key==='Enter') unlockAdmin()" placeholder="Enter Admin Passcode" class="field-input" style="text-align:center; margin-bottom: 1rem;">
+            <button onclick="unlockAdmin()" class="btn btn-teal btn-full">
+                Unlock Admin Panel
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN ADMIN DASHBOARD -->
+    <main id="admin-dashboard" class="admin-main hidden">
+
+        <!-- Header -->
+        <header class="admin-header">
+            <div>
+                <div class="breadcrumb">
+                    <a href="https://tnclassroom.com/" target="_blank"><i class="fa-solid fa-house"></i> TN Classroom</a>
+                    <span>/</span>
+                    <span>NMMS Admin</span>
+                </div>
+                <h1>NMMS Admin Control &amp; Score Consolidation</h1>
+                <p>Configure attempt limits and filter scores by Quiz ID, EMIS/Mobile, or School UDISE</p>
+            </div>
+            <button onclick="logoutAdmin()" class="btn btn-ghost">
+                <i class="fa-solid fa-lock"></i> Lock Panel
+            </button>
+        </header>
+
+        <!-- SECTION 1: ATTEMPT LIMIT & PORTAL SETTINGS -->
+        <section class="panel-card">
+            <div class="panel-head">
+                <h2 class="panel-title text-teal">
+                    <i class="fa-solid fa-sliders"></i> Attempt Limit &amp; Portal Control
+                </h2>
+                <span id="configStatusBadge" class="status-badge">
+                    Loading settings...
+                </span>
+            </div>
+
+            <div id="configGrid" class="form-grid-config">
+                <div>
+                    <label class="field-label">Allowed Attempts Per Student (EMIS + Quiz ID)</label>
+                    <select id="maxAttemptsSelect" onchange="toggleCustomAttemptInput()" class="field-input">
+                        <option value="1">1 Attempt Only (Strict Exam Mode)</option>
+                        <option value="2">2 Attempts Allowed</option>
+                        <option value="3">3 Attempts Allowed</option>
+                        <option value="5">5 Attempts Allowed</option>
+                        <option value="0">Unlimited Attempts (Practice Mode)</option>
+                        <option value="CUSTOM">Custom Number...</option>
+                    </select>
+                </div>
+
+                <div id="customAttemptWrapper" class="hidden">
+                    <label class="field-label">Custom Count</label>
+                    <input type="number" id="customAttemptInput" min="1" max="50" value="2" class="field-input">
+                </div>
+
+                <div>
+                    <label class="field-label">Portal Status</label>
+                    <select id="maintenanceSelect" class="field-input">
+                        <option value="false">Open (Active)</option>
+                        <option value="true">Closed (Maintenance)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <button id="saveConfigBtn" onclick="savePortalConfig()" class="btn btn-teal btn-full">
+                        Save Rules
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: SEARCH SCORES BY QUIZ ID, EMIS/MOBILE, OR UDISE -->
+        <section class="panel-card">
+            <div class="panel-head">
+                <h2 class="panel-title text-indigo">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i> Search &amp; Consolidate Student Scores
+                </h2>
+                <button onclick="exportFilteredCsv()" class="btn btn-emerald">
+                    <i class="fa-solid fa-file-csv"></i> Export CSV
+                </button>
+            </div>
+
+            <!-- Search Filter Inputs -->
+            <div class="form-grid-search">
+                <div>
+                    <label class="field-label">Quiz ID</label>
+                    <input type="text" id="filterQuizId" onkeydown="if(event.key==='Enter') searchResults()" placeholder="e.g. NMMS_SAT1_101" class="field-input">
+                </div>
+
+                <div>
+                    <label class="field-label">EMIS / Mobile (10 Digits)</label>
+                    <input type="text" id="filterEmis" inputmode="numeric" maxlength="10" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter') searchResults()" placeholder="e.g. 9876543210" class="field-input">
+                </div>
+
+                <div>
+                    <label class="field-label">School UDISE (11 Digits)</label>
+                    <input type="text" id="filterUdise" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter') searchResults()" placeholder="e.g. 33210100101" class="field-input">
+                </div>
+
+                <div style="display:flex; align-items:flex-end; gap:0.5rem;">
+                    <button id="searchScoresBtn" onclick="searchResults()" class="btn btn-indigo">
+                        Search
+                    </button>
+                    <button onclick="clearSearchFilters()" class="btn btn-slate">
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Consolidation Summary Cards -->
+            <div id="summaryStrip" class="summary-grid hidden">
+                <div class="metric-box">
+                    <p class="metric-label">Total Records</p>
+                    <p id="sumCount" class="metric-val">0</p>
+                </div>
+                <div class="metric-box teal">
+                    <p class="metric-label">Average Score</p>
+                    <p id="sumAvg" class="metric-val">0%</p>
+                </div>
+                <div class="metric-box indigo">
+                    <p class="metric-label">Highest Score</p>
+                    <p id="sumHigh" class="metric-val">0/0</p>
+                </div>
+                <div class="metric-box amber">
+                    <p class="metric-label">Unique Schools (UDISE)</p>
+                    <p id="sumSchools" class="metric-val">0</p>
+                </div>
+            </div>
+
+            <!-- Results Table -->
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Student Name</th>
+                            <th>EMIS / Mobile</th>
+                            <th>UDISE Code</th>
+                            <th>District</th>
+                            <th>Quiz ID</th>
+                            <th>Att #</th>
+                            <th>Score</th>
+                            <th>Time</th>
+                            <th style="text-align:right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody">
+                        <tr>
+                            <td colspan="10" class="empty-cell">
+                                Enter a Quiz ID, EMIS/Mobile, or UDISE Code above and click Search (or click Search with blank fields to load the latest 200 submissions).
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- FIREBASE MODULE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, doc, getDoc, setDoc, getDocs, deleteDoc, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBW92t7GWAf6vIHdJ83n7Nz7Io3y2GArVw",
+            authDomain: "tnclassroom-mcq-new.firebaseapp.com",
+            projectId: "tnclassroom-mcq-new",
+            storageBucket: "tnclassroom-mcq-new.firebasestorage.app",
+            messagingSenderId: "808928665241",
+            appId: "1:808928665241:web:5a8a9e3f4ee5b885c9a208",
+            measurementId: "G-L059C061EY"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const ADMIN_PASSCODE = "TNSED2026";
+        let currentFilteredRows = [];
+
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        window.unlockAdmin = function() {
+            const entered = document.getElementById("adminPassInput").value.trim();
+            if (entered !== ADMIN_PASSCODE) {
+                return alert("Invalid Admin Passcode.");
+            }
+            sessionStorage.setItem("tn_admin_unlocked", "true");
+            document.getElementById("admin-gate").classList.add("hidden");
+            document.getElementById("admin-dashboard").classList.remove("hidden");
+            loadPortalConfig();
+        };
+
+        window.logoutAdmin = function() {
+            sessionStorage.removeItem("tn_admin_unlocked");
+            location.reload();
+        };
+
+        window.toggleCustomAttemptInput = function() {
+            const sel = document.getElementById("maxAttemptsSelect").value;
+            const wrap = document.getElementById("customAttemptWrapper");
+            const grid = document.getElementById("configGrid");
+            if (sel === "CUSTOM") {
+                wrap.classList.remove("hidden");
+                grid.classList.add("has-custom");
+            } else {
+                wrap.classList.add("hidden");
+                grid.classList.remove("has-custom");
+            }
+        };
+
+        async function loadPortalConfig() {
+            const badge = document.getElementById("configStatusBadge");
+            try {
+                const snap = await getDoc(doc(db, "config", "portal"));
+                if (snap.exists()) {
+                    const data = snap.data();
+                    const maxAtt = typeof data.maxAttempts === "number" ? data.maxAttempts : 1;
+                    const maint = data.maintenance === true ? "true" : "false";
+
+                    const sel = document.getElementById("maxAttemptsSelect");
+                    if (["0", "1", "2", "3", "5"].includes(String(maxAtt))) {
+                        sel.value = String(maxAtt);
+                    } else {
+                        sel.value = "CUSTOM";
+                        document.getElementById("customAttemptInput").value = maxAtt;
+                    }
+                    toggleCustomAttemptInput();
+                    document.getElementById("maintenanceSelect").value = maint;
+
+                    badge.innerText = maxAtt === 0 ? "Active: Unlimited Attempts" : `Active: ${maxAtt} Attempt(s) Max`;
+                    badge.className = "status-badge active";
+                } else {
+                    badge.innerText = "Default: 1 Attempt Max";
+                }
+            } catch (e) {
+                console.error(e);
+                badge.innerText = "Error reading config";
+            }
+        }
+
+        window.savePortalConfig = async function() {
+            const btn = document.getElementById("saveConfigBtn");
+            btn.disabled = true;
+            btn.innerText = "Saving...";
+
+            try {
+                const selVal = document.getElementById("maxAttemptsSelect").value;
+                const maxAttempts = selVal === "CUSTOM"
+                    ? Math.max(1, parseInt(document.getElementById("customAttemptInput").value || "1", 10))
+                    : parseInt(selVal, 10);
+
+                const maintenance = document.getElementById("maintenanceSelect").value === "true";
+
+                await setDoc(doc(db, "config", "portal"), {
+                    maxAttempts,
+                    maintenance,
+                    updatedAt: new Date()
+                }, { merge: true });
+
+                await loadPortalConfig();
+                alert("Portal attempt settings updated successfully.");
+            } catch (e) {
+                console.error(e);
+                alert("Failed to update settings: " + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Save Rules";
+            }
+        };
+
+        window.searchResults = async function() {
+            const quizIdVal = document.getElementById("filterQuizId").value.trim();
+            const emisVal = document.getElementById("filterEmis").value.trim();
+            const udiseVal = document.getElementById("filterUdise").value.trim();
+            const tbody = document.getElementById("resultsTableBody");
+            const btn = document.getElementById("searchScoresBtn");
+
+            btn.disabled = true;
+            btn.innerText = "Loading...";
+            tbody.innerHTML = `<tr><td colspan="10" class="empty-cell">Fetching records from Firestore...</td></tr>`;
+
+            try {
+                const constraints = [];
+                if (quizIdVal) constraints.push(where("quizId", "==", quizIdVal));
+                if (emisVal) constraints.push(where("mobile", "==", emisVal));
+                if (udiseVal) constraints.push(where("udise", "==", udiseVal));
+
+                let qRef;
+                if (constraints.length > 0) {
+                    qRef = query(collection(db, "results"), ...constraints);
+                } else {
+                    qRef = query(collection(db, "results"), orderBy("timestamp", "desc"), limit(200));
+                }
+
+                const snap = await getDocs(qRef);
+                currentFilteredRows = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+
+                currentFilteredRows.sort((a, b) => {
+                    const ta = a.timestamp?.seconds || 0;
+                    const tb = b.timestamp?.seconds || 0;
+                    return tb - ta;
+                });
+
+                renderTable(currentFilteredRows);
+            } catch (e) {
+                console.error(e);
+                tbody.innerHTML = `<tr><td colspan="10" class="empty-cell" style="color:#dc2626;">Query error: ${escapeHTML(e.message)}</td></tr>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Search";
+            }
+        };
+
+        function renderTable(rows) {
+            const tbody = document.getElementById("resultsTableBody");
+            const strip = document.getElementById("summaryStrip");
+
+            if (rows.length === 0) {
+                strip.classList.add("hidden");
+                tbody.innerHTML = `<tr><td colspan="10" class="empty-cell">No matching student records found.</td></tr>`;
+                return;
+            }
+
+            let pctSum = 0;
+            let bestRow = rows[0];
+            const udiseSet = new Set();
+
+            rows.forEach(r => {
+                const pct = Number(r.percentage || 0);
+                pctSum += pct;
+                if ((r.score || 0) > (bestRow.score || 0)) bestRow = r;
+                if (r.udise) udiseSet.add(r.udise);
+            });
+
+            document.getElementById("sumCount").innerText = rows.length;
+            document.getElementById("sumAvg").innerText = `${(pctSum / rows.length).toFixed(1)}%`;
+            document.getElementById("sumHigh").innerText = `${bestRow.score || 0}/${bestRow.total || 0}`;
+            document.getElementById("sumSchools").innerText = udiseSet.size;
+            strip.classList.remove("hidden");
+
+            tbody.innerHTML = rows.map((r, idx) => `
+                <tr>
+                    <td class="mono" style="color:#64748b; font-weight:700;">${idx + 1}</td>
+                    <td style="font-weight:700; color:#0f172a;">${escapeHTML(r.name || "-")}</td>
+                    <td class="mono" style="font-weight:700;">${escapeHTML(r.mobile || "-")}</td>
+                    <td class="mono" style="font-weight:700; color:#4338ca;">${escapeHTML(r.udise || "—")}</td>
+                    <td style="color:#475569;">${escapeHTML(r.dist || "-")}</td>
+                    <td class="mono" style="font-size:0.72rem; font-weight:700;">${escapeHTML(r.quizId || "-")}</td>
+                    <td class="mono">${escapeHTML(r.attemptNo || 1)}</td>
+                    <td style="font-weight:900; color:#0f766e;">${r.score ?? 0}/${r.total ?? 0} <span style="font-size:0.68rem; color:#64748b; font-weight:700;">(${Number(r.percentage || 0).toFixed(0)}%)</span></td>
+                    <td class="mono" style="color:#64748b;">${escapeHTML(r.totalTimeString || "-")}</td>
+                    <td style="text-align:right;">
+                        <button onclick="deleteAttempt('${escapeHTML(r.docId)}', '${escapeHTML((r.name || '').replace(/'/g, ''))}')" class="btn-reset" title="Delete record to allow retake">
+                            Reset Attempt
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        window.deleteAttempt = async function(docId, studentName) {
+            if (!confirm(`Delete submission for "${studentName}" so they can re-attempt the test?`)) return;
+            try {
+                await deleteDoc(doc(db, "results", docId));
+                currentFilteredRows = currentFilteredRows.filter(r => r.docId !== docId);
+                renderTable(currentFilteredRows);
+            } catch (e) {
+                alert("Could not delete record: " + e.message);
+            }
+        };
+
+        window.clearSearchFilters = function() {
+            document.getElementById("filterQuizId").value = "";
+            document.getElementById("filterEmis").value = "";
+            document.getElementById("filterUdise").value = "";
+            document.getElementById("summaryStrip").classList.add("hidden");
+            currentFilteredRows = [];
+            document.getElementById("resultsTableBody").innerHTML = `<tr><td colspan="10" class="empty-cell">Filters cleared. Enter criteria and click Search.</td></tr>`;
+        };
+
+        window.exportFilteredCsv = function() {
+            if (currentFilteredRows.length === 0) {
+                return alert("Search and load results first before exporting CSV.");
+            }
+            const headers = ["SNo", "Student Name", "EMIS/Mobile", "UDISE Code", "District", "Quiz ID", "Attempt No", "Score", "Total", "Percentage", "Time Taken"];
+            const csvRows = [headers.join(",")];
+
+            currentFilteredRows.forEach((r, i) => {
+                const line = [
+                    i + 1,
+                    `"${(r.name || "").replace(/"/g, '""')}"`,
+                    `"${r.mobile || ""}"`,
+                    `"${r.udise || ""}"`,
+                    `"${r.dist || ""}"`,
+                    `"${r.quizId || ""}"`,
+                    r.attemptNo || 1,
+                    r.score ?? 0,
+                    r.total ?? 0,
+                    Number(r.percentage || 0).toFixed(2),
+                    `"${r.totalTimeString || ""}"`
+                ];
+                csvRows.push(line.join(","));
+            });
+
+            const blob = new Blob([csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `NMMS_Consolidated_Scores_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        if (sessionStorage.getItem("tn_admin_unlocked") === "true") {
+            document.getElementById("admin-gate").classList.add("hidden");
+            document.getElementById("admin-dashboard").classList.remove("hidden");
+            loadPortalConfig();
+        }
+    </script>
+</body>
+</html>
